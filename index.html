@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Media Content Generator</title>
+    <!-- Use Tailwind CSS for modern, responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Use Google Fonts for a clean, professional font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .copy-success {
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+        }
+        .copy-success.show {
+            opacity: 1;
+        }
+        .loading-spinner {
+            border-top-color: #000;
+            -webkit-animation: spinner 1.5s linear infinite;
+            animation: spinner 1.5s linear infinite;
+        }
+        @-webkit-keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-white text-gray-900 flex items-center justify-center min-h-screen p-4">
+
+    <!-- Main container for the application -->
+    <div class="bg-white p-8 md:p-12 rounded-2xl shadow-2xl border border-gray-200 w-full max-w-3xl flex flex-col space-y-8">
+        <h1 class="text-3xl font-extrabold text-center text-gray-900">
+            Social Media Content Generator
+        </h1>
+        <p class="text-center text-gray-600">
+            Enter your topic to generate engaging content for your social media channels.
+        </p>
+
+        <!-- Input and button section -->
+        <div class="flex flex-col md:flex-row gap-4">
+            <textarea id="topicInput" rows="3" placeholder="Your page or content topic..."
+                      class="flex-grow p-4 border border-gray-400 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-800 bg-gray-50 text-gray-900 transition-colors duration-200"></textarea>
+            <button id="generateBtn"
+                    class="bg-gray-900 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-gray-800 focus:ring-offset-2">
+                Generate Content
+            </button>
+        </div>
+
+        <!-- Loading spinner and error message -->
+        <div id="loading" class="flex justify-center items-center hidden">
+            <div class="loading-spinner w-8 h-8 rounded-full border-4 border-gray-400"></div>
+        </div>
+        <p id="errorMsg" class="text-red-500 text-center hidden">
+            An error occurred while generating content. Please try again.
+        </p>
+
+        <!-- Results section -->
+        <div id="results" class="flex flex-col space-y-6 hidden">
+            <!-- Idea & Scenario Section -->
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-gray-700">
+                        🎬 Idea & Scenario (30 Seconds)
+                    </h2>
+                    <button class="copy-btn bg-white hover:bg-gray-200 text-gray-800 border border-gray-400 px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200">
+                        Copy
+                    </button>
+                </div>
+                <div id="ideaContent" class="text-gray-800 leading-relaxed whitespace-pre-wrap"></div>
+            </div>
+
+            <!-- Hashtags Section -->
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-gray-700">
+                        🔖 Hashtags
+                    </h2>
+                    <button class="copy-btn bg-white hover:bg-gray-200 text-gray-800 border border-gray-400 px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200">
+                        Copy
+                    </button>
+                </div>
+                <div id="hashtagsContent" class="text-gray-800 leading-relaxed whitespace-pre-wrap"></div>
+            </div>
+
+            <!-- Caption Section -->
+            <div class="bg-gray-50 p-6 rounded-xl shadow-inner border border-gray-200">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-bold text-gray-700">
+                        📝 Caption
+                    </h2>
+                    <button class="copy-btn bg-white hover:bg-gray-200 text-gray-800 border border-gray-400 px-4 py-2 rounded-full text-sm font-medium transition-colors duration-200">
+                        Copy
+                    </button>
+                </div>
+                <div id="captionContent" class="text-gray-800 leading-relaxed whitespace-pre-wrap"></div>
+
+                <!-- New Buttons for Gemini API Features -->
+                <div class="flex flex-col sm:flex-row gap-4 mt-4">
+                    <button id="improveCaptionBtn" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg shadow-md transition-colors duration-200">
+                        ✨ Improve Caption
+                    </button>
+                    <button id="readCaptionBtn" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2 px-4 rounded-lg shadow-md transition-colors duration-200">
+                        ✨ Read Caption Aloud
+                    </button>
+                </div>
+
+                <!-- Loading spinner for caption features -->
+                <div id="captionLoading" class="flex justify-center items-center hidden mt-4">
+                    <div class="loading-spinner w-6 h-6 rounded-full border-2 border-gray-400"></div>
+                </div>
+
+                <!-- Result for improved caption -->
+                <div id="improvedCaptionSection" class="mt-4 hidden">
+                    <h3 class="font-bold text-gray-600 mb-2">Improved Caption:</h3>
+                    <div id="improvedCaptionContent" class="bg-gray-100 p-4 rounded-lg border border-gray-200 text-gray-800 leading-relaxed whitespace-pre-wrap"></div>
+                </div>
+
+                <!-- Audio player for TTS -->
+                <div id="audioPlayerSection" class="mt-4 hidden">
+                    <audio id="audioPlayer" controls class="w-full"></audio>
+                </div>
+            </div>
+        </div>
+
+        <!-- Donation button as requested -->
+        <div class="mt-8 text-center">
+            <a href="https://nowpayments.io/donation?api_key=5cd98e4a-82fe-4d36-acb3-983ab2c632ca" target="_blank" rel="noreferrer noopener" class="inline-block transition-transform duration-300 hover:scale-105">
+                <img src="https://nowpayments.io/images/embeds/donation-button-white.svg" alt="Cryptocurrency & Bitcoin donation button by NOWPayments">
+            </a>
+        </div>
+        
+        <!-- User-requested text -->
+        <div class="mt-4 text-center text-gray-400 text-sm">
+            RAMA EMPIRE - GOOGLE GEMINI 
+        </div>
+    </div>
+
+    <!-- Copy notification -->
+    <div id="copyNotification" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-gray-900 text-white px-6 py-3 rounded-full shadow-lg copy-success text-sm z-50">
+        Copied!
+    </div>
+
+    <script>
+        // DOM elements
+        const topicInput = document.getElementById('topicInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const loadingSpinner = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const resultsSection = document.getElementById('results');
+        const ideaContent = document.getElementById('ideaContent');
+        const hashtagsContent = document.getElementById('hashtagsContent');
+        const captionContent = document.getElementById('captionContent');
+        const copyNotification = document.getElementById('copyNotification');
+        const improveCaptionBtn = document.getElementById('improveCaptionBtn');
+        const readCaptionBtn = document.getElementById('readCaptionBtn');
+        const captionLoadingSpinner = document.getElementById('captionLoading');
+        const improvedCaptionSection = document.getElementById('improvedCaptionSection');
+        const improvedCaptionContent = document.getElementById('improvedCaptionContent');
+        const audioPlayerSection = document.getElementById('audioPlayerSection');
+        const audioPlayer = document.getElementById('audioPlayer');
+
+        // Helper function to convert base64 to ArrayBuffer
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Helper function to convert PCM audio to WAV format
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1;
+            const bytesPerSample = 2; // 16-bit PCM
+            const buffer = new ArrayBuffer(44 + pcmData.byteLength);
+            const view = new DataView(buffer);
+
+            // RIFF chunk descriptor
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.byteLength, true);
+            writeString(view, 8, 'WAVE');
+            // FMT sub-chunk
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); // Linear PCM
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
+            view.setUint16(32, numChannels * bytesPerSample, true);
+            view.setUint16(34, bytesPerSample * 8, true);
+            // Data sub-chunk
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmData.byteLength, true);
+
+            // Write the PCM data
+            const pcmView = new Int16Array(pcmData);
+            for (let i = 0; i < pcmView.length; i++) {
+                view.setInt16(44 + i * 2, pcmView[i], true);
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        // Event listener for the generate button
+        generateBtn.addEventListener('click', async () => {
+            const topic = topicInput.value.trim();
+            if (!topic) {
+                console.warn('Please enter a topic.');
+                return;
+            }
+
+            // Show loading spinner and hide previous results/errors
+            loadingSpinner.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+            errorMsg.classList.add('hidden');
+            improvedCaptionSection.classList.add('hidden');
+            audioPlayerSection.classList.add('hidden');
+
+            // Prompt for the Gemini API
+            const prompt = `Generate a creative Instagram Reel content package based on the topic: "${topic}". The content must follow this strict format:
+
+===IDEA_AND_SCENARIO===
+[A creative idea for a 30-second Reel with a shot-by-shot scenario, in detail]
+
+===HASHTAGS===
+[A list of 10 relevant, searchable, and mixed hashtags, separated by spaces]
+
+===CAPTION===
+[An engaging caption text with a call to action]
+
+Do not include any other text or formatting.`;
+
+            // Gemini API call logic with retry mechanism
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{
+                    parts: [{ text: prompt }]
+                }]
+            };
+
+            let responseText = null;
+            let retries = 0;
+            const maxRetries = 3;
+            const baseDelay = 1000;
+
+            while (retries < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429) {
+                            const delay = baseDelay * Math.pow(2, retries);
+                            await new Promise(res => setTimeout(res, delay));
+                            retries++;
+                            continue;
+                        }
+                        throw new Error(`API error: ${response.status} ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        responseText = result.candidates[0].content.parts[0].text;
+                        break;
+                    } else {
+                        throw new Error('Invalid API response structure');
+                    }
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    if (retries === maxRetries - 1) {
+                        loadingSpinner.classList.add('hidden');
+                        errorMsg.classList.remove('hidden');
+                        return;
+                    }
+                    retries++;
+                }
+            }
+
+            if (responseText) {
+                // Split the response into sections using the defined delimiters
+                const sections = responseText.split('===');
+                const idea = sections[2].trim();
+                const hashtags = sections[4].trim();
+                const caption = sections[6].trim();
+
+                // Populate the UI with the generated content
+                ideaContent.textContent = idea;
+                hashtagsContent.textContent = hashtags;
+                captionContent.textContent = caption;
+
+                // Show results and hide loading spinner
+                resultsSection.classList.remove('hidden');
+                loadingSpinner.classList.add('hidden');
+            }
+        });
+
+        // Event listener for the "Improve Caption" button
+        improveCaptionBtn.addEventListener('click', async () => {
+            const originalCaption = captionContent.textContent.trim();
+            if (!originalCaption) {
+                console.warn('No caption to improve.');
+                return;
+            }
+
+            captionLoadingSpinner.classList.remove('hidden');
+            improvedCaptionSection.classList.add('hidden');
+
+            const prompt = `Rewrite the following social media caption to be more engaging, concise, and professional. Do not add any extra text or commentary, just the improved caption: "${originalCaption}"`;
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{
+                    parts: [{ text: prompt }]
+                }]
+            };
+
+            let responseText = null;
+            let retries = 0;
+            const maxRetries = 3;
+            const baseDelay = 1000;
+
+            while (retries < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429) {
+                            const delay = baseDelay * Math.pow(2, retries);
+                            await new Promise(res => setTimeout(res, delay));
+                            retries++;
+                            continue;
+                        }
+                        throw new Error(`API error: ${response.status} ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        responseText = result.candidates[0].content.parts[0].text;
+                        break;
+                    } else {
+                        throw new Error('Invalid API response structure');
+                    }
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    if (retries === maxRetries - 1) {
+                        captionLoadingSpinner.classList.add('hidden');
+                        return;
+                    }
+                    retries++;
+                }
+            }
+
+            if (responseText) {
+                improvedCaptionContent.textContent = responseText.trim();
+                improvedCaptionSection.classList.remove('hidden');
+            }
+            captionLoadingSpinner.classList.add('hidden');
+        });
+
+        // Event listener for the "Read Caption Aloud" button
+        readCaptionBtn.addEventListener('click', async () => {
+            const caption = captionContent.textContent.trim();
+            if (!caption) {
+                console.warn('No caption to read aloud.');
+                return;
+            }
+
+            captionLoadingSpinner.classList.remove('hidden');
+            audioPlayerSection.classList.add('hidden');
+            audioPlayer.pause();
+            audioPlayer.src = '';
+
+            const prompt = `Say in a cheerful voice: ${caption}`;
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{
+                    parts: [{ text: prompt }]
+                }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Zephyr" }
+                        }
+                    }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+
+            let retries = 0;
+            const maxRetries = 3;
+            const baseDelay = 1000;
+
+            while (retries < maxRetries) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        if (response.status === 429) {
+                            const delay = baseDelay * Math.pow(2, retries);
+                            await new Promise(res => setTimeout(res, delay));
+                            retries++;
+                            continue;
+                        }
+                        throw new Error(`API error: ${response.status} ${response.statusText}`);
+                    }
+
+                    const result = await response.json();
+                    const part = result?.candidates?.[0]?.content?.parts?.[0];
+                    const audioData = part?.inlineData?.data;
+                    const mimeType = part?.inlineData?.mimeType;
+
+                    if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                        const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                        const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 16000;
+                        const pcmData = base64ToArrayBuffer(audioData);
+                        const pcm16 = new Int16Array(pcmData);
+                        const wavBlob = pcmToWav(pcm16, sampleRate);
+                        const audioUrl = URL.createObjectURL(wavBlob);
+
+                        audioPlayer.src = audioUrl;
+                        audioPlayer.play();
+                        audioPlayerSection.classList.remove('hidden');
+                        break;
+                    } else {
+                        throw new Error('Invalid audio response structure');
+                    }
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    if (retries === maxRetries - 1) {
+                        captionLoadingSpinner.classList.add('hidden');
+                        return;
+                    }
+                    retries++;
+                }
+            }
+            captionLoadingSpinner.classList.add('hidden');
+        });
+
+
+        // Add copy functionality to all copy buttons
+        document.querySelectorAll('.copy-btn').forEach(button => {
+            button.addEventListener('click', (event) => {
+                const parent = event.target.closest('div[class*="rounded-xl"]');
+                const contentDiv = parent.querySelector('div[id$="Content"]');
+                const content = contentDiv.textContent;
+
+                // Use document.execCommand('copy') for better cross-browser support in some environments
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = content;
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempTextarea);
+
+                // Show copy notification
+                copyNotification.classList.add('show');
+                setTimeout(() => {
+                    copyNotification.classList.remove('show');
+                }, 1500);
+            });
+        });
+    </script>
+</body>
+</html>
